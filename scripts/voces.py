@@ -172,8 +172,10 @@ def _usar_venv_si_hace_falta(g: dict) -> None:
     try:
         import websockets  # noqa: F401, PLC0415
     except ModuleNotFoundError:
-        venv_py = comun.RAIZ / ".venv" / "bin" / "python"
-        if venv_py.exists() and Path(sys.executable).resolve() != venv_py.resolve():
+        venv = comun.RAIZ / ".venv"
+        venv_py = venv / "bin" / "python"
+        # se compara sys.prefix (no el ejecutable: el python del venv es un enlace al del sistema)
+        if venv_py.exists() and Path(sys.prefix).resolve() != venv.resolve():
             print("  (openai-realtime: relanzo con .venv/bin/python, que tiene websockets)")
             os.execv(str(venv_py), [str(venv_py), *sys.argv])
 
