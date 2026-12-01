@@ -1,0 +1,117 @@
+<template>
+  <!--
+    Rótulos genéricos: se arman solos con "rotulo" de cada línea y "cierre" de guion.json.
+    Lo que va entre `comillas invertidas` en un texto sale como código.
+  -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter", sans-serif;
+      color: #ffffff;
+    }
+    #hud-capa { position: absolute; inset: 0; }
+    .hud-grupo { position: absolute; opacity: 0; }
+    .hud-kicker {
+      display: block;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #f2b705;
+    }
+    .hud-panel {
+      background: rgba(12, 20, 40, 0.92);
+      border-radius: 18px;
+      padding: 30px 36px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .hud-titulo { font-size: 50px; font-weight: 900; line-height: 1.1; margin-top: 8px; letter-spacing: -0.01em; }
+    .hud-mono { font-family: "JetBrains Mono", monospace; }
+    .hud-fila { display: block; font-size: 32px; margin-top: 16px; color: #dbe4f5; transform-origin: left center; }
+    .hud-fila b { color: #ffffff; }
+    .hud-pendiente { opacity: 0.3; }
+    .hud-cierre-fondo {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(10, 16, 32, 0.96) 0%, rgba(10, 16, 32, 0.93) 58%, rgba(10, 16, 32, 0) 82%);
+    }
+    .hud-cierre-titulo { font-size: 72px; font-weight: 900; line-height: 1.08; letter-spacing: -0.02em; margin-top: 12px; }
+    .hud-cierre-pie { margin-top: 64px; font-size: 28px; color: #9fb2d6; }
+  </style>
+  <div id="root" data-composition-id="hud" data-width="1920" data-height="1080">
+    <div id="hud-capa"></div>
+  </div>
+  <script>
+    (function () {
+      const L = window.LowPoly, TI = window.TIEMPOS;
+      const ids = Object.keys(TI.lineas);
+      const capa = document.getElementById("hud-capa");
+      const tl = gsap.timeline({ paused: true });
+
+      const entra = (el, t, desde) => tl.fromTo(el, Object.assign({ opacity: 0, y: 26 }, desde), { opacity: 1, x: 0, y: 0, duration: 0.45, ease: "power3.out" }, t);
+      const activa = (el, t) => tl.fromTo(el, { opacity: 0.3, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, t);
+      const sale = (el, t) => tl.to(el, { opacity: 0, duration: 0.3, ease: "power2.in" }, t);
+      function crear(tag, clase, padre, texto) {
+        const el = document.createElement(tag);
+        if (clase) el.className = clase;
+        if (texto != null) L.textoConCodigo(el, texto);
+        if (padre) padre.appendChild(el);
+        return el;
+      }
+      const fila = (f) => (typeof f === "string" ? { texto: f } : f);
+
+      // zonas que no tapan a los personajes de la escena genérica
+      const LADOS = {
+        izquierda: "left: 120px; top: 100px; width: 820px",
+        derecha: "left: 1100px; top: 120px; width: 700px",
+        abajo: "left: 120px; top: 640px; width: 980px",
+      };
+
+      // un panel por línea que tenga "rotulo"
+      let alterna = 0;
+      ids.forEach((id) => {
+        const r = TI.lineas[id].rotulo;
+        if (!r) return;
+        const lado = r.lado || (TI.lineas[id].voz !== TI.principal ? "abajo" : alterna++ % 2 ? "derecha" : "izquierda");
+        if (!LADOS[lado]) throw new Error('[plantilla] el lado "' + lado + '" de ' + id + " no existe (usa: " + Object.keys(LADOS).join(", ") + ")");
+        const g = crear("div", "hud-grupo", capa);
+        g.style.cssText = LADOS[lado];
+        const panel = crear("div", "hud-panel", g);
+        if (r.kicker) crear("span", "hud-kicker", panel, r.kicker);
+        if (r.titulo) crear("div", "hud-titulo", panel, r.titulo);
+        entra(g, r.en != null ? L.momento(id, r.en) : L.inicio(id) + 0.2, lado === "derecha" ? { x: 40, y: 0 } : undefined);
+        (r.filas || []).map(fila).forEach((f) => {
+          const el = crear("span", "hud-fila" + (f.en != null ? " hud-pendiente" : ""), panel, f.texto);
+          if (f.en != null) activa(el, L.momento(id, f.en)); // atenuada hasta que se nombra
+        });
+        sale(g, L.fin(id) + 0.2);
+      });
+
+      // cierre: cubre la izquierda desde la última línea (o desde "en" de esa línea) hasta el final
+      if (TI.cierre) {
+        const c = TI.cierre, ult = ids[ids.length - 1];
+        const g = crear("div", "hud-grupo", capa);
+        g.style.cssText = "left: 0; top: 0; width: 1920px; height: 1080px";
+        const fondo = crear("div", "hud-cierre-fondo", g);
+        const caja = crear("div", null, fondo);
+        caja.style.cssText = "position: absolute; left: 150px; top: 150px; width: 960px";
+        if (c.kicker) crear("span", "hud-kicker", caja, c.kicker);
+        if (c.titulo) crear("div", "hud-cierre-titulo", caja, c.titulo);
+        const tc = L.momento(ult, c.en);
+        tl.fromTo(g, { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power2.out" }, tc);
+        (c.filas || []).map(fila).forEach((f, i) => {
+          const el = crear("span", "hud-fila" + (f.en != null ? " hud-pendiente" : ""), caja, f.texto);
+          if (i === 0) el.style.marginTop = "40px";
+          if (f.en != null) activa(el, L.momento(ult, f.en));
+        });
+        // aviso de voces sintéticas: el "pie" del guion o, si falta, uno armado con las voces
+        const pie = crear("div", "hud-cierre-pie", caja, c.pie || L.avisoVoces());
+        entra(pie, tc + 0.6);
+      }
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["hud"] = tl;
+    })();
+  </script>
+</template>

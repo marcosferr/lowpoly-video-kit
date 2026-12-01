@@ -1,0 +1,55 @@
+{
+  "nombre": "demo-lowpoly",
+  "titulo": "Cómo se hace un video low-poly con IA",
+  "idioma": "es",
+  "inicio": 0.6,
+  "pausa": 0.6,
+  "cola": 3.0,
+  "voces": {
+    "narrador": {
+      "proveedor": "elevenlabs",
+      "voice_id": "EXAVITQu4vr4xnSDxMaL",
+      "nombre": "Sarah (voz prediseñada de ElevenLabs)",
+      "modelo": "eleven_v4"
+    },
+    "agente": {
+      "proveedor": "elevenlabs",
+      "voice_id": "SAz9YHcvj6GT2YYXdXww",
+      "nombre": "River (voz prediseñada de ElevenLabs)",
+      "modelo": "eleven_v4",
+      "etiqueta": "Agente"
+    }
+  },
+  "lineas": [
+    {
+      "id": "e1",
+      "voz": "narrador",
+      "texto": "Este video no se filmó: es una escena 3D hecha con código, que se renderiza fotograma a fotograma en el navegador.",
+      "tts": "[Warm, curious narration] Este video no se filmó: es una escena tres D hecha con código, que se renderiza fotograma a fotograma en el navegador."
+    },
+    {
+      "id": "e2",
+      "voz": "narrador",
+      "texto": "Todo empieza con un guion. Cada línea tiene su texto, su voz y su lugar exacto en la línea de tiempo.",
+      "tts": "[Calm, explanatory] Todo empieza con un guion. Cada línea tiene su texto, su voz… y su lugar exacto en la línea de tiempo."
+    },
+    {
+      "id": "e3",
+      "voz": "agente",
+      "texto": "Yo genero las voces y anoto cuándo empieza cada palabra. Así la cámara y los rótulos llegan justo a tiempo.",
+      "tts": "[Friendly, precise voice] Yo genero las voces y anoto cuándo empieza cada palabra. Así la cámara y los rótulos llegan JUSTO a tiempo."
+    },
+    {
+      "id": "e4",
+      "voz": "narrador",
+      "texto": "Después, tres pasos: revisar, mirar los fotogramas y renderizar el video.",
+      "tts": "[Practical, brisk] Después, tres pasos: revisar, mirar los fotogramas… y renderizar el video."
+    },
+    {
+      "id": "e5",
+      "voz": "narrador",
+      "texto": "¿Tu turno? Copia el repositorio, escribe tu guion y pídele a tu agente el primer video.",
+      "tts": "[Inviting, warm] ¿Tu turno? Copia el repositorio, escribe tu guion… y pídele a tu agente el primer video."
+    }
+  ]
+}

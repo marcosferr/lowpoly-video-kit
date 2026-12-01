@@ -1,0 +1,254 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #141c33;
+    }
+    #mundo-lienzo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    /* Etiquetas HTML que siguen a un punto 3D (LowPoly.etiqueta). Siempre sobre panel oscuro: se leen sobre cualquier fondo. */
+    .mundo-etiqueta {
+      position: absolute;
+      left: 0;
+      top: 0;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: rgba(12, 20, 40, 0.86);
+      border: 2px solid #2fbf71;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="mundo" data-width="1920" data-height="1080">
+    <canvas id="mundo-lienzo" width="1920" height="1080" data-layout-allow-overflow></canvas>
+    <div id="mundo-et-1" class="mundo-etiqueta" data-layout-ignore>npm run check ✓</div>
+    <div id="mundo-et-2" class="mundo-etiqueta" data-layout-ignore>snapshot ✓</div>
+    <div id="mundo-et-3" class="mundo-etiqueta" data-layout-ignore>render → MP4 ✓</div>
+  </div>
+  <script>
+    (function () {
+      const L = window.LowPoly, T = window.THREE;
+      const { clamp, ramp, lerp, eio, eout, pop, esc, en } = L;
+
+      // ---------- tiempos: TODO se ancla a palabras de la narración (ver guion.json y assets/vo/tiempos.js)
+      const P = L.palabra, I = L.inicio, F = L.fin, D = L.duracion();
+
+      // ---------- mundo
+      const mundo = L.crearMundo(document.getElementById("mundo-lienzo"));
+      const { scene } = mundo;
+      L.luces(scene);
+      L.cieloYCiudad(scene);
+      L.sala(scene);
+
+      // escritorio principal con monitor (la pantalla es una terminal que dibujamos en cada fotograma)
+      L.escritorio(scene, 0, -1.2, 1.8);
+      const pantalla = L.monitor(scene, 0, -1.2);
+      const dev = L.persona({ piel: "#d39a72", pelo: "#2a1b14", camisa: "#c94f6d", pantalon: "#2b2f45", coleta: true, boca: "#b4485a" });
+      dev.g.position.set(0, 0, -0.32);
+      dev.credencial.scale.setScalar(1);
+      scene.add(dev.g);
+
+      // escritorio del fondo: una colega que sella hojas (vida de fondo); mira a cámara
+      L.escritorio(scene, -3.0, 0.25, 1.5);
+      const colega = L.persona({ piel: "#e0b48f", pelo: "#5a3a22", camisa: "#c9a23a", pantalon: "#3b3f55" });
+      colega.g.position.set(-3.0, 0, -0.55);
+      colega.g.rotation.y = Math.PI;
+      scene.add(colega.g);
+      scene.add(en(L.caja(0.42, 0.05, 0.32, "#3a4160"), -3.4, 0.8, 0.3));
+      const pila = L.pila(scene, -3.4, 0.83, 0.3, 44);
+      const hechas = L.pila(scene, -2.62, 0.79, 0.32, 10, { semilla: 11 });
+
+      // servidores y un escudo que aparece al "revisar"
+      L.rack(scene, 3.0, -1.7);
+      const escudo = L.escudo(scene, 3.0, 0.9, -1.7);
+
+      // el agente (aparece cuando le toca hablar)
+      const agente = L.agente({ cuerpo: "#eef2f5", cabeza: "#3fb8af", puntas: 10 });
+      agente.g.scale.setScalar(0.0001);
+      scene.add(agente.g);
+      const hablaAgente = L.hablaEn(["e3"]);
+
+      // tres pedestales: los tres pasos de entrega
+      const peds = [1.0, 2.0, 3.15].map((x) => L.pedestal(scene, x, 0.55, { radio: 0.34 }));
+      const docs = peds.map((ped) => { const d = L.documento(); d.position.set(0, 0.62, 0); d.scale.setScalar(0.0001); ped.p.add(d); return d; });
+      const PASOS = [P("e4", "revisar"), P("e4", "mirar"), P("e4", "renderizar")];
+      const anclas = [1.0, 2.0, 3.15].map((x) => new T.Vector3(x, 1.2, 0.55));
+      const etiquetas = [1, 2, 3].map((i) => document.getElementById("mundo-et-" + i));
+
+      // tarjetas que vuelan de la pila a la pantalla: una por línea del guion
+      const COLOR_VOZ = { narrador: "#f2b705", agente: "#3fb8af" };
+      const ids = Object.keys(window.TIEMPOS.lineas);
+      const tarjetas = ids.map((id) => { const c = L.tarjeta(COLOR_VOZ[window.TIEMPOS.lineas[id].voz] || "#9aa3b8"); c.visible = false; scene.add(c); return c; });
+      const vuelo = L.curva(new T.Vector3(-3.4, 1.05, 0.3), new T.Vector3(-1.7, 1.95, 0.4), new T.Vector3(0, 1.25, -1.38));
+      const T_TARJETAS = P("e2", "Cada"), PASO_TARJETA = 0.35, DUR_VUELO = 1.1;
+
+      // ---------- pantalla: qué muestra la terminal en cada momento
+      const fmt = (s) => s.toFixed(2) + " s";
+      const L_ = window.TIEMPOS.lineas;
+      function lineasPantalla(t) {
+        const out = [];
+        const cursor = Math.floor(t * 2) % 2 === 0 ? "▌" : " ";
+        if (t < I("e2") - 0.3) {
+          out.push("# compositions/mundo.html");
+          if (t > P("e1", "escena")) out.push("const mundo = LowPoly.crearMundo(lienzo);");
+          if (t > P("e1", "código")) out.push("LowPoly.sala(mundo.scene);");
+          if (t > P("e1", "código") + 0.4) out.push("const dev = LowPoly.persona({…});");
+          if (t > P("e1", "fotograma")) out.push("# fotograma " + Math.floor(t * 30) + " de " + Math.round(D * 30));
+          out.push(cursor);
+          return out;
+        }
+        if (t < I("e3") - 0.4) {
+          out.push("# guion.json");
+          ids.forEach((id, i) => {
+            if (t > T_TARJETAS + i * PASO_TARJETA + DUR_VUELO) out.push('{ "id": "' + id + '", "voz": "' + L_[id].voz + '", … }');
+          });
+          if (t > P("e2", "lugar")) out.push("# e1 empieza en " + fmt(I("e1")));
+          out.push(cursor);
+          return out;
+        }
+        if (t < I("e4") - 0.3) {
+          out.push("$ python3 scripts/voces.py");
+          ids.forEach((id, i) => {
+            if (t > P("e3", "voces") + i * 0.18) out.push("✓ " + id + ".mp3  " + L_[id].duracion.toFixed(1) + " s · " + L_[id].palabras.length + " palabras");
+          });
+          if (t > P("e3", "anoto")) out.push("$ python3 scripts/tiempos.py");
+          if (t > P("e3", "palabra")) out.push('e3 "cámara" → ' + fmt(P("e3", "cámara")));
+          return out;
+        }
+        if (t < I("e5") - 0.3) {
+          out.push("$ npm run check");
+          if (t > P("e4", "revisar")) out.push("✓ sin errores");
+          if (t > P("e4", "mirar")) out.push("$ npx hyperframes snapshot --at 3,12,22");
+          if (t > P("e4", "renderizar")) out.push("$ python3 scripts/entregar.py");
+          if (t > P("e4", "video")) out.push("✓ renders/demo-lowpoly.mp4");
+          out.push(cursor);
+          return out;
+        }
+        if (t > P("e5", "Copia")) out.push("$ git clone …/lowpoly-video-kit");
+        if (t > P("e5", "escribe")) out.push("# edita guion.json");
+        if (t > P("e5", "pídele")) out.push("¿Y tu primer video?");
+        out.push(cursor);
+        return out;
+      }
+
+      // ---------- cámara: poses [posición, a dónde mira] y claves ancladas a palabras
+      const ANCHO = [[0.4, 3.0, 7.4], [-1.0, 0.95, -0.7]];
+      const ORBITA = [[-2.0, 2.6, 6.2], [-0.6, 1.0, -0.8]];
+      const PANTALLA = [[0.85, 1.85, 0.3], [0.05, 1.2, -1.45]]; // por encima del hombro derecho: la cabeza no tapa la pantalla
+      const MEDIO = [[-0.8, 2.15, 3.6], [-1.25, 1.3, -0.3]];
+      const MEDIO2 = [[-0.6, 2.05, 3.3], [-1.05, 1.3, -0.4]];
+      const AGENTE = [[0.9, 1.75, 2.6], [0.55, 1.25, -0.9]];
+      const AGENTE2 = [[0.85, 1.7, 2.4], [0.5, 1.25, -0.9]];
+      const LATERAL = [[2.1, 1.65, 1.5], [0.3, 1.3, -1.0]];
+      const LATERAL2 = [[2.0, 1.6, 1.3], [0.3, 1.3, -1.0]];
+      const PEDESTALES = [[1.3, 1.95, 4.6], [1.7, 0.75, -0.1]];
+      const PEDESTALES2 = [[1.5, 1.9, 4.2], [1.9, 0.72, 0.1]];
+      const FRENTE = [[0.5, 1.85, 3.0], [-0.75, 1.15, -0.4]];
+      const SALIDA = [[0.3, 2.3, 4.6], [-1.5, 1.05, -0.5]]; // se aleja un poco y deja a los personajes a la derecha del degradé
+      const camara = L.camaraPorClaves(mundo.cam, [
+        [0, ...ANCHO],
+        [F("e1"), ...ORBITA],
+        [P("e2", "guion"), ...PANTALLA],
+        [P("e2", "Cada") - 0.1, ...PANTALLA],
+        [P("e2", "texto"), ...MEDIO],
+        [F("e2"), ...MEDIO2],
+        [I("e3") + 0.3, ...AGENTE],
+        [P("e3", "cámara"), ...AGENTE2],
+        [P("e3", "cámara") + 0.6, ...LATERAL],
+        [F("e3"), ...LATERAL2],
+        [P("e4", "pasos"), ...PEDESTALES],
+        [F("e4"), ...PEDESTALES2],
+        [P("e5", "turno") + 0.6, ...FRENTE],
+        [D, ...SALIDA],
+      ]);
+
+      // ---------- un fotograma
+      function renderAt(t) {
+        camara(t);
+        pantalla.dibujar(lineasPantalla(t));
+
+        // dev: teclea; mira al agente mientras habla; al final gira hacia nosotros
+        const giro = eio(ramp(t, P("e5", "turno") - 0.2, P("e5", "turno") + 0.8));
+        dev.g.rotation.y = Math.PI * giro + 0.04 * Math.sin(t * 0.7);
+        L.tipear(dev, t, (1 - giro) * (t > I("e3") - 0.2 && t < F("e3") ? 0.25 : 1));
+        L.respirar(dev, t);
+        const miraAgente = eio(ramp(t, I("e3"), I("e3") + 0.7)) * (1 - eio(ramp(t, F("e3") - 0.4, F("e3") + 0.3)));
+        dev.cabeza.rotation.y = -0.75 * miraAgente + 0.05 * Math.sin(t * 0.9);
+        dev.cabeza.rotation.x = -0.08 * (t > P("e5", "pídele") ? eio(ramp(t, P("e5", "pídele"), P("e5", "pídele") + 0.6)) : 0);
+        L.parpadeo(dev.ojos, t, 0.2);
+
+        // colega: sella hojas; la pila crece y la de "hechas" también
+        L.sellar(colega, t);
+        colega.cabeza.rotation.x = 0.18;
+        colega.cabeza.rotation.y = 0.08 * Math.sin(t * 0.6);
+        L.parpadeo(colega.ojos, t, 0.63);
+        pila.mostrar(Math.min(44, 6 + Math.floor(t * 0.9)));
+        hechas.mostrar(Math.min(10, Math.floor(t / 1.25)));
+
+        // agente: aparece con rebote justo antes de hablar, saluda, "late" cuando habla y al final se pone al lado de dev
+        const aparece = pop(t, I("e3") - 0.4, 0.7);
+        const alLado = eio(ramp(t, P("e5", "turno"), P("e5", "turno") + 1.2));
+        agente.g.position.set(lerp(0.78, 0.62, alLado), lerp(1.1, 1.48, aparece) + 0.035 * Math.sin((t * 2 * Math.PI) / 2.3), lerp(-1.05, 0.05, alLado));
+        agente.g.scale.setScalar(esc(aparece));
+        agente.g.rotation.y = lerp(-0.35, 0.25, eio(ramp(t, I("e3") + 1.0, I("e3") + 1.8))) + 0.1 * Math.sin(t * 0.8);
+        agente.estrella.rotation.z = t * 0.5;
+        agente.cabeza.scale.setScalar(hablaAgente(t) ? 1 + 0.07 * Math.abs(Math.sin(t * 12.5)) : 1);
+        agente.luz.intensity = 0.6 * aparece;
+        const saludo = t > I("e3") - 0.2 && t < I("e3") + 1.0 ? Math.sin((t - I("e3") + 0.2) * 11) : 0;
+        agente.manos[1].position.set(0.2 + 0.03 * saludo, 0.12 * Math.abs(saludo) + 0.02 * Math.sin(t * 3), 0.02);
+        agente.manos[0].position.set(-0.2, 0.02 * Math.sin(t * 3 + 1), 0.02);
+        L.parpadeo(agente.ojos, t, 0.47);
+
+        // tarjetas (líneas del guion) volando a la pantalla
+        tarjetas.forEach((c, i) => {
+          const u = (t - (T_TARJETAS + i * PASO_TARJETA)) / DUR_VUELO;
+          c.visible = u > 0 && u < 1;
+          if (!c.visible) return;
+          vuelo(eio(u), c.position);
+          c.rotation.set(1.15 + 0.25 * Math.sin(u * 4 + i), 0.35 * Math.sin(u * 3 + i), 0.3 * Math.cos(u * 2 + i));
+          c.scale.setScalar(1 - 0.55 * u);
+        });
+
+        // pedestales: suben cuando se nombra cada paso, con documento y etiqueta
+        const salen = 1 - ramp(t, F("e4") + 0.2, F("e4") + 0.6);
+        peds.forEach((ped, i) => {
+          const t0 = PASOS[i];
+          ped.p.position.y = lerp(-0.4, 0, eout(ramp(t, t0 - 0.35, t0 + 0.15)));
+          ped.aro.material.emissiveIntensity = 0.2 + 1.1 * (t > t0 && t < t0 + 1.2 ? 1 : 0);
+          docs[i].scale.setScalar(esc(pop(t, t0 + 0.1, 0.5)));
+          docs[i].rotation.y = 0.25 * Math.sin(t * 1.2 + i);
+          docs[i].position.y = 0.62 + 0.03 * Math.sin(t * 2 + i);
+        });
+
+        // escudo alrededor de los servidores al "revisar"
+        const k = eout(ramp(t, PASOS[0] - 0.1, PASOS[0] + 0.5)) * (1 - ramp(t, F("e4") + 0.2, F("e4") + 0.8));
+        escudo.scale.setScalar(esc(k * (1 + 0.025 * Math.sin(t * 3))));
+        escudo.rotation.y = t * 0.15;
+
+        // etiquetas HTML ancladas (después de mover la cámara)
+        etiquetas.forEach((el, i) => L.etiqueta(mundo, el, anclas[i], ramp(t, PASOS[i] + 0.05, PASOS[i] + 0.35) * salen));
+
+        mundo.dibujar();
+      }
+
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(0);
+
+      const tl = gsap.timeline({ paused: true });
+      tl.to({ v: 0 }, { v: 1, duration: D, ease: "none" }, 0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["mundo"] = tl;
+    })();
+  </script>
+</template>

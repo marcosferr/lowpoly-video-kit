@@ -1,0 +1,10 @@
+# Los scripts usan solo la librería estándar de Python. Estas dependencias son opcionales:
+# instálalas en un entorno virtual en la raíz (.venv) con Python 3.10 o más nuevo; los scripts lo detectan solos.
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+
+# proveedor "local" (voz Kokoro en tu máquina, sin claves)
+kokoro-onnx
+soundfile
+
+# proveedor "openai-realtime" (gpt-realtime por WebSocket)
+websockets>=14

@@ -1,0 +1,85 @@
+{
+  "nombre": "mi-video",
+  "titulo": "Copias de seguridad: la regla 3-2-1",
+  "idioma": "es",
+  "inicio": 0.6,
+  "pausa": 0.6,
+  "cola": 3.5,
+  "voces": {
+    "narradora": { "proveedor": "local", "voz": "ef_dora", "nombre": "Dora" },
+    "agente": { "proveedor": "local", "voz": "em_alex", "nombre": "Alex", "etiqueta": "Agente" }
+  },
+  "lineas": [
+    {
+      "id": "e1",
+      "voz": "narradora",
+      "texto": "Tres copias de tus datos, en dos medios distintos, y una fuera de casa. Esa es la regla 3-2-1.",
+      "tts": "Tres copias de tus datos, en dos medios distintos, y una fuera de casa. Esa es la regla tres, dos, uno.",
+      "umbral": 0.3,
+      "plano": "ancho",
+      "rotulo": {
+        "kicker": "Copias de seguridad",
+        "titulo": "La regla 3-2-1",
+        "filas": [
+          { "texto": "3 copias de tus datos", "en": "Tres" },
+          { "texto": "2 medios distintos", "en": "medios" },
+          { "texto": "1 fuera de casa", "en": "fuera" }
+        ]
+      },
+      "pantalla": [
+        "# respaldo.sh",
+        { "texto": "$ rsync -a ~/fotos /Volumes/disco/", "en": "medios" },
+        { "texto": "$ rclone sync ~/fotos nube:fotos", "en": "fuera" }
+      ]
+    },
+    {
+      "id": "e2",
+      "voz": "narradora",
+      "texto": "El disco externo te salva si falla la computadora. La copia en la nube, si hay un robo o un incendio.",
+      "rotulo": {
+        "kicker": "Por qué dos lugares",
+        "titulo": "Cada copia cubre un riesgo",
+        "filas": [
+          { "texto": "`disco externo` → falla del equipo", "en": "disco" },
+          { "texto": "`nube` → robo o incendio", "en": "nube" }
+        ]
+      },
+      "pantalla": [
+        "$ ls /Volumes/disco/fotos | wc -l",
+        { "texto": "$ rclone check ~/fotos nube:fotos", "en": "nube" },
+        { "texto": "✓ sin diferencias", "en": "robo" }
+      ]
+    },
+    {
+      "id": "e3",
+      "voz": "agente",
+      "texto": "Y yo puedo revisar cada noche que las copias existan, y avisarte si alguna falla.",
+      "rotulo": {
+        "kicker": "Agente",
+        "titulo": "Revisión automática",
+        "filas": [
+          { "texto": "cada noche", "en": "noche" },
+          { "texto": "aviso si algo falla", "en": "avisarte" }
+        ]
+      },
+      "pantalla": [
+        "$ crontab -l",
+        { "texto": "0 3 * * * revisar-copias.sh", "en": "noche" },
+        { "texto": "✗ avisar si falta una copia", "en": "avisarte" }
+      ]
+    },
+    {
+      "id": "e4",
+      "voz": "narradora",
+      "texto": "Pero una copia que nunca probaste no es una copia. ¿Cuándo fue la última vez que restauraste un archivo?"
+    }
+  ],
+  "cierre": {
+    "kicker": "Antes de irte",
+    "titulo": "Prueba restaurar un archivo hoy",
+    "filas": [
+      { "texto": "1. Elige un archivo cualquiera", "en": "probaste" },
+      { "texto": "2. Restáuralo desde la copia", "en": "restauraste" }
+    ]
+  }
+}

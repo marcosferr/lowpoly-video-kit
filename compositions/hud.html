@@ -1,0 +1,158 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter", sans-serif;
+      color: #ffffff;
+    }
+    /* Cada grupo es un rótulo; GSAP controla cuándo entra y sale (anclado a palabras). */
+    .hud-grupo { position: absolute; opacity: 0; }
+    .hud-kicker {
+      display: block;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #f2b705;
+    }
+    /* Paneles oscuros: el texto se lee sobre la pared clara y sobre el cielo. Letra de 28 px como mínimo. */
+    .hud-panel {
+      background: rgba(12, 20, 40, 0.92);
+      border-radius: 18px;
+      padding: 30px 36px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .hud-titulo { font-size: 50px; font-weight: 900; line-height: 1.1; margin-top: 8px; letter-spacing: -0.01em; }
+    .hud-chip {
+      display: inline-block;
+      padding: 10px 20px;
+      margin: 12px 10px 0 0;
+      border-radius: 999px;
+      background: rgba(12, 20, 40, 0.86);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      font-size: 30px;
+      font-weight: 700;
+    }
+    .hud-mono { font-family: "JetBrains Mono", monospace; }
+    .hud-fila { display: block; font-size: 32px; margin-top: 16px; color: #dbe4f5; transform-origin: left center; }
+    .hud-fila b { color: #ffffff; }
+    .hud-codigo { display: block; transform-origin: left center; font-family: "JetBrains Mono", monospace; font-size: 34px; font-weight: 700; margin-top: 14px; color: #e6efff; }
+    .hud-resultado { color: #9be7a6; }
+    /* Filas y chips "pendientes": visibles pero atenuados hasta que la narración los nombra (evita paneles vacíos). */
+    .hud-pendiente { opacity: 0.3; }
+    /* Cierre: el degradé va en el contenedor del texto, así el texto siempre tiene fondo oscuro detrás. */
+    .hud-cierre-fondo {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(10, 16, 32, 0.96) 0%, rgba(10, 16, 32, 0.93) 58%, rgba(10, 16, 32, 0) 82%);
+    }
+  </style>
+  <div id="root" data-composition-id="hud" data-width="1920" data-height="1080">
+    <!-- e1 · qué es -->
+    <div id="h-intro" class="hud-grupo" style="left: 120px; top: 100px; width: 760px">
+      <div class="hud-panel">
+        <span class="hud-kicker">lowpoly-video-kit</span>
+        <div class="hud-titulo">Una escena 3D hecha con código</div>
+        <div>
+          <span id="h-intro-1" class="hud-chip hud-pendiente">Three.js</span>
+          <span id="h-intro-2" class="hud-chip hud-pendiente">HTML + GSAP</span>
+          <span id="h-intro-3" class="hud-chip hud-pendiente">HyperFrames</span>
+          <span id="h-intro-4" class="hud-chip hud-pendiente">1920×1080 · 30 fps</span>
+        </div>
+      </div>
+    </div>
+    <!-- e2 · el guion -->
+    <div id="h-guion" class="hud-grupo" style="left: 1130px; top: 120px; width: 680px">
+      <div class="hud-panel">
+        <span class="hud-kicker">1 · guion.json</span>
+        <div class="hud-titulo">Cada línea del guion</div>
+        <span id="h-guion-1" class="hud-fila hud-pendiente"><b class="hud-mono">texto</b> → lo que se dice</span>
+        <span id="h-guion-2" class="hud-fila hud-pendiente"><b class="hud-mono">voz</b> → quién lo dice</span>
+        <span id="h-guion-3" class="hud-fila hud-pendiente"><b class="hud-mono">inicio</b> → cuándo suena</span>
+      </div>
+    </div>
+    <!-- e3 · tiempos por palabra -->
+    <div id="h-tiempos" class="hud-grupo" style="left: 120px; top: 660px; width: 980px">
+      <div class="hud-panel">
+        <span class="hud-kicker">2 · tiempos por palabra</span>
+        <span class="hud-codigo">LowPoly.palabra("e3", "cámara")</span>
+        <span id="h-tiempos-valor" class="hud-codigo hud-resultado hud-pendiente">→ 0.00 s</span>
+        <span id="h-tiempos-2" class="hud-fila hud-pendiente">la cámara y este rótulo se anclan a palabras</span>
+      </div>
+    </div>
+    <!-- e4 · entregar -->
+    <div id="h-entrega" class="hud-grupo" style="left: 120px; top: 100px; width: 820px">
+      <div class="hud-panel">
+        <span class="hud-kicker">3 · antes de entregar</span>
+        <div class="hud-titulo">revisar → mirar → renderizar</div>
+      </div>
+    </div>
+    <!-- e5 · cierre -->
+    <div id="h-cierre" class="hud-grupo" style="left: 0; top: 0; width: 1920px; height: 1080px">
+      <div class="hud-cierre-fondo">
+      <div style="position: absolute; left: 150px; top: 150px; width: 960px">
+        <span class="hud-kicker">Tu turno</span>
+        <div style="font-size: 72px; font-weight: 900; line-height: 1.08; letter-spacing: -0.02em; margin-top: 12px">Tu primer video low-poly</div>
+        <span id="h-cierre-1" class="hud-fila hud-pendiente" style="margin-top: 40px">1. <b class="hud-mono">git clone</b> github.com/marcosferr/lowpoly-video-kit</span>
+        <span id="h-cierre-2" class="hud-fila hud-pendiente">2. Escribe tu <b class="hud-mono">guion.json</b></span>
+        <span id="h-cierre-3" class="hud-fila hud-pendiente">3. Pídele el video a tu agente</span>
+        <div id="h-cierre-pie" style="margin-top: 64px; font-size: 28px; color: #9fb2d6"></div>
+      </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const L = window.LowPoly;
+      const P = L.palabra, I = L.inicio, F = L.fin;
+
+      // texto calculado desde los tiempos reales (se actualiza solo si regeneras las voces)
+      document.getElementById("h-tiempos-valor").textContent = "→ " + P("e3", "cámara").toFixed(2) + " s";
+      // aviso de voces sintéticas, armado con las voces de guion.json (cambia solo si cambias de proveedor)
+      document.getElementById("h-cierre-pie").textContent = L.avisoVoces() + " · Escena: Three.js + HyperFrames";
+
+      const tl = gsap.timeline({ paused: true });
+      const entra = (sel, t, desde) => tl.fromTo(sel, Object.assign({ opacity: 0, y: 26 }, desde), { opacity: 1, x: 0, y: 0, duration: 0.45, ease: "power3.out" }, t);
+      const pop = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2.2)" }, t);
+      const sale = (sel, t) => tl.to(sel, { opacity: 0, duration: 0.3, ease: "power2.in" }, t);
+      // de "pendiente" (atenuado) a activo, en el momento en que la narración lo nombra
+      const activa = (sel, t) => tl.fromTo(sel, { opacity: 0.3, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, t);
+
+      // e1
+      entra("#h-intro", I("e1") + 0.2);
+      activa("#h-intro-1", P("e1", "escena"));
+      activa("#h-intro-2", P("e1", "código"));
+      activa("#h-intro-3", P("e1", "renderiza"));
+      activa("#h-intro-4", P("e1", "navegador"));
+      sale("#h-intro", F("e1") + 0.2);
+
+      // e2
+      entra("#h-guion", P("e2", "guion"), { x: 40, y: 0 });
+      activa("#h-guion-1", P("e2", "texto"));
+      activa("#h-guion-2", P("e2", "voz"));
+      activa("#h-guion-3", P("e2", "lugar"));
+      sale("#h-guion", F("e2") + 0.2);
+
+      // e3
+      entra("#h-tiempos", P("e3", "palabra") - 0.3);
+      activa("#h-tiempos-valor", P("e3", "cámara"));
+      activa("#h-tiempos-2", P("e3", "rótulos"));
+      sale("#h-tiempos", F("e3") + 0.2);
+
+      // e4
+      entra("#h-entrega", P("e4", "pasos"));
+      sale("#h-entrega", F("e4") + 0.2);
+
+      // e5
+      tl.fromTo("#h-cierre", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power2.out" }, P("e5", "turno"));
+      activa("#h-cierre-1", P("e5", "Copia"));
+      activa("#h-cierre-2", P("e5", "escribe"));
+      activa("#h-cierre-3", P("e5", "pídele"));
+      entra("#h-cierre-pie", P("e5", "pídele"));
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["hud"] = tl;
+    })();
+  </script>
+</template>

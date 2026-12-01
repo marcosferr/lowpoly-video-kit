@@ -1,0 +1,166 @@
+<template>
+  <!--
+    Escena genérica: funciona con cualquier guion.json sin tocar este archivo.
+    Lee de cada línea "plano" (pose de cámara) y "pantalla" (lo que muestra el monitor); ver guion.json.
+    - El agente aparece en la primera línea de una voz que no es la principal, y "habla" en sus líneas.
+    - Si el guion tiene "cierre", en la última línea la protagonista gira hacia la cámara.
+    Para algo a medida (objetos que aparecen en una palabra, más personajes), mira compositions/ del ejemplo
+    y la referencia .claude/skills/video-lowpoly/references/escena-3d.md.
+  -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #141c33;
+    }
+    #mundo-lienzo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+  </style>
+  <div id="root" data-composition-id="mundo" data-width="1920" data-height="1080">
+    <canvas id="mundo-lienzo" width="1920" height="1080" data-layout-allow-overflow></canvas>
+  </div>
+  <script>
+    (function () {
+      const L = window.LowPoly, TI = window.TIEMPOS;
+      const { ramp, lerp, eio, pop, esc, en } = L;
+      const ids = Object.keys(TI.lineas);
+      const D = L.duracion();
+      const ultimo = ids[ids.length - 1];
+      const NUNCA = 1e6; // "momento" para lo que no ocurre (evita Infinity en las cuentas)
+
+      // ---------- mundo
+      const mundo = L.crearMundo(document.getElementById("mundo-lienzo"));
+      const { scene } = mundo;
+      L.luces(scene);
+      L.cieloYCiudad(scene);
+      L.sala(scene);
+      L.escritorio(scene, 0, -1.2, 1.8);
+      const monitor = L.monitor(scene, 0, -1.2);
+      const dev = L.persona({ piel: "#d39a72", pelo: "#2a1b14", camisa: "#c94f6d", pantalon: "#2b2f45", coleta: true, boca: "#b4485a" });
+      dev.g.position.set(0, 0, -0.32);
+      dev.credencial.scale.setScalar(1);
+      scene.add(dev.g);
+      L.escritorio(scene, -3.0, 0.25, 1.5);
+      const colega = L.persona({ piel: "#e0b48f", pelo: "#5a3a22", camisa: "#c9a23a", pantalon: "#3b3f55" });
+      colega.g.position.set(-3.0, 0, -0.55);
+      colega.g.rotation.y = Math.PI;
+      scene.add(colega.g);
+      scene.add(en(L.caja(0.42, 0.05, 0.32, "#3a4160"), -3.4, 0.8, 0.3));
+      const pila = L.pila(scene, -3.4, 0.83, 0.3, 44);
+      L.rack(scene, 3.0, -1.7);
+
+      // ---------- agente: aparece en la primera línea de una voz secundaria
+      const lineasAgente = ids.filter((id) => TI.lineas[id].voz !== TI.principal);
+      const agente = L.agente({ cuerpo: "#eef2f5", cabeza: "#3fb8af", puntas: 10 });
+      agente.g.scale.setScalar(0.0001);
+      scene.add(agente.g);
+      const T_AGENTE = lineasAgente.length ? Math.max(0, L.inicio(lineasAgente[0]) - 0.4) : NUNCA;
+      const hablaAgente = lineasAgente.length ? L.hablaEn(lineasAgente) : () => false;
+      const T_GIRO = TI.cierre ? L.inicio(ultimo) : NUNCA;
+
+      // ---------- cámara: una pose por línea ("plano" en guion.json, o automática)
+      const POSES = {
+        ancho: [[0.4, 3.0, 7.4], [-1.0, 0.95, -0.7]],
+        pantalla: [[0.85, 1.85, 0.3], [0.05, 1.2, -1.45]],
+        medio: [[-0.8, 2.15, 3.6], [-1.25, 1.3, -0.3]],
+        agente: [[0.9, 1.75, 2.6], [0.55, 1.25, -0.9]],
+        lateral: [[2.1, 1.65, 1.5], [0.3, 1.3, -1.0]],
+        frente: [[0.5, 1.85, 3.0], [-0.75, 1.15, -0.4]],
+        salida: [[0.3, 2.3, 4.6], [-1.5, 1.05, -0.5]],
+      };
+      const ROTACION = ["pantalla", "medio", "lateral"];
+      let r = 0;
+      const planos = ids.map((id, i) => {
+        const p = TI.lineas[id].plano;
+        if (p) {
+          if (!POSES[p]) throw new Error('[plantilla] el plano "' + p + '" de ' + id + " no existe (usa: " + Object.keys(POSES).join(", ") + ")");
+          return p;
+        }
+        if (i === 0) return "ancho";
+        if (TI.cierre && id === ultimo) return "frente";
+        if (TI.lineas[id].voz !== TI.principal) return "agente";
+        return ROTACION[r++ % ROTACION.length];
+      });
+      const acercar = (pose, k) => [pose[0].map((v, j) => lerp(v, pose[1][j], k)), pose[1]];
+      const claves = [];
+      const clave = (t, pose) => { if (!claves.length || t > claves[claves.length - 1][0] + 0.05) claves.push([t, pose[0], pose[1]]); };
+      ids.forEach((id, i) => {
+        const pose = POSES[planos[i]];
+        clave(i === 0 ? 0 : L.inicio(id) + 0.4, pose); // llega a la pose al empezar la línea
+        clave(L.fin(id), acercar(pose, 0.05)); // y se acerca apenas mientras dura
+      });
+      if (TI.cierre) clave(D, POSES.salida);
+      const camara = L.camaraPorClaves(mundo.cam, claves);
+
+      // ---------- monitor: "pantalla" de cada línea (texto, o { "texto", "en" } para que aparezca en una palabra)
+      const entradas = [];
+      ids.forEach((id) =>
+        (TI.lineas[id].pantalla || []).forEach((e) => {
+          const o = typeof e === "string" ? { texto: e } : e;
+          entradas.push({ id, texto: String(o.texto), t: L.momento(id, o.en) });
+        })
+      );
+      const cabecera = "# " + String(TI.titulo || "lowpoly-video-kit").slice(0, 46);
+      function lineasPantalla(t) {
+        let actual = null; // la última línea que ya empezó y tiene algo para mostrar
+        ids.forEach((id) => { if ((TI.lineas[id].pantalla || []).length && t >= L.inicio(id) - 0.3) actual = id; });
+        const out = [cabecera];
+        entradas.forEach((e) => { if (e.id === actual && t >= e.t) out.push(e.texto); });
+        out.push(Math.floor(t * 2) % 2 === 0 ? "▌" : " ");
+        return out;
+      }
+
+      // ---------- un fotograma
+      function renderAt(t) {
+        camara(t);
+        monitor.dibujar(lineasPantalla(t));
+
+        // protagonista: teclea; mira al agente mientras habla; gira hacia la cámara en el cierre
+        const giro = eio(ramp(t, T_GIRO - 0.2, T_GIRO + 0.8));
+        const mira = lineasAgente.reduce((m, id) => Math.max(m, L.ventana(t, L.inicio(id), L.fin(id) - 0.3, 0.6)), 0);
+        dev.g.rotation.y = Math.PI * giro + 0.04 * Math.sin(t * 0.7);
+        L.tipear(dev, t, (1 - giro) * (1 - 0.75 * mira));
+        L.respirar(dev, t);
+        dev.cabeza.rotation.y = -0.75 * mira * (1 - giro) + 0.05 * Math.sin(t * 0.9);
+        L.parpadeo(dev.ojos, t, 0.2);
+
+        // colega de fondo
+        L.sellar(colega, t);
+        colega.cabeza.rotation.x = 0.18;
+        colega.cabeza.rotation.y = 0.08 * Math.sin(t * 0.6);
+        L.parpadeo(colega.ojos, t, 0.63);
+        pila.mostrar(Math.min(44, 6 + Math.floor(t * 0.9)));
+
+        // agente
+        const aparece = pop(t, T_AGENTE, 0.7);
+        const alLado = eio(ramp(t, T_GIRO, T_GIRO + 1.2));
+        agente.g.position.set(lerp(0.78, 0.62, alLado), lerp(1.1, 1.48, aparece) + 0.035 * Math.sin((t * 2 * Math.PI) / 2.3), lerp(-1.05, 0.05, alLado));
+        agente.g.scale.setScalar(esc(aparece));
+        agente.g.rotation.y = lerp(-0.35, 0.25, eio(ramp(t, T_AGENTE + 1.4, T_AGENTE + 2.2))) + 0.1 * Math.sin(t * 0.8);
+        agente.estrella.rotation.z = t * 0.5;
+        agente.cabeza.scale.setScalar(hablaAgente(t) ? 1 + 0.07 * Math.abs(Math.sin(t * 12.5)) : 1);
+        agente.luz.intensity = 0.6 * aparece;
+        const saludo = t > T_AGENTE + 0.2 && t < T_AGENTE + 1.4 ? Math.sin((t - T_AGENTE - 0.2) * 11) : 0;
+        agente.manos[1].position.set(0.2 + 0.03 * saludo, 0.12 * Math.abs(saludo) + 0.02 * Math.sin(t * 3), 0.02);
+        agente.manos[0].position.set(-0.2, 0.02 * Math.sin(t * 3 + 1), 0.02);
+        L.parpadeo(agente.ojos, t, 0.47);
+
+        mundo.dibujar();
+      }
+
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(0);
+
+      const tl = gsap.timeline({ paused: true });
+      tl.to({ v: 0 }, { v: 1, duration: D, ease: "none" }, 0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["mundo"] = tl;
+    })();
+  </script>
+</template>

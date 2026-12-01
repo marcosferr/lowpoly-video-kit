@@ -1,0 +1,14 @@
+# claves
+.env
+.env.*
+!.env.example
+
+# salidas y cachés
+renders/
+.hyperframes/
+assets/vo/tomas/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

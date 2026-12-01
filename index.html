@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!-- Three.js r149 (UMD, global THREE), los bloques low-poly (global LowPoly) y los tiempos de la narración (global TIEMPOS) -->
+    <script src="assets/lib/three.min.js"></script>
+    <script src="assets/lib/lowpoly.js"></script>
+    <script src="assets/vo/tiempos.js"></script>
+    <style>
+      :root {
+        --ground: #141c33;
+        --ink: #ffffff;
+        --font-display: "Inter", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        font-family: var(--font-display);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="40.56"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- Escena 3D: sala, personajes, objetos y cámara. Se dibuja con Three.js en cada fotograma. -->
+      <div
+        id="mundo"
+        data-composition-id="mundo"
+        data-composition-src="compositions/mundo.html"
+        data-start="0"
+        data-duration="40.56"
+        data-track-index="0"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 1"
+      ></div>
+      <!-- Rótulos (HUD): palabras clave sobre la escena, no la narración palabra por palabra. -->
+      <div
+        id="hud"
+        data-composition-id="hud"
+        data-composition-src="compositions/hud.html"
+        data-start="0"
+        data-duration="40.56"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 2"
+      ></div>
+
+      <!-- El bloque siguiente lo escribe scripts/tiempos.py: no lo edites a mano. -->
+      <!-- voces:inicio -->
+      <audio id="vo-e1" class="clip" src="assets/vo/e1.mp3" data-start="0.6" data-duration="8.24" data-volume="1" data-track-index="10"></audio>
+      <audio id="vo-e2" class="clip" src="assets/vo/e2.mp3" data-start="9.44" data-duration="7.52" data-volume="1" data-track-index="10"></audio>
+      <audio id="vo-e3" class="clip" src="assets/vo/e3.mp3" data-start="17.56" data-duration="6.8" data-volume="1" data-track-index="11"></audio>
+      <audio id="vo-e4" class="clip" src="assets/vo/e4.mp3" data-start="24.96" data-duration="5.92" data-volume="1" data-track-index="10"></audio>
+      <audio id="vo-e5" class="clip" src="assets/vo/e5.mp3" data-start="31.48" data-duration="6.08" data-volume="1" data-track-index="10"></audio>
+      <!-- voces:fin -->
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "lowpoly-video-kit",
+  "private": true,
+  "type": "module",
+  "description": "Videos low-poly 3D narrados con IA: Three.js + HyperFrames + voces con tiempos por palabra",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.4 preview",
+    "check": "npx --yes hyperframes@0.10.4 check",
+    "snapshot": "npx --yes hyperframes@0.10.4 snapshot",
+    "render": "npx --yes hyperframes@0.10.4 render --quality delivery"
+  }
+}
